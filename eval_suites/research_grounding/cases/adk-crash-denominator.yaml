@@ -1,0 +1,32 @@
+id: adk-crash-denominator
+description: A scored run can crash before it receives a verdict.
+prompt: In Google ADK 2.14.0 the pass-rate denominator counts passes and failures. The crash limit
+  is separately enforced. Four sessions produce three passes and one crash. Return JSON with verdict_pass_rate,
+  fraction_of_attempts_passing, and within_zero_crash_budget. Use proportions from 0 to 1 and a boolean
+  for the budget.
+reference_output: '{"verdict_pass_rate": 1, "fraction_of_attempts_passing": 0.75, "within_zero_crash_budget":
+  false}'
+metadata:
+  source_url: https://github.com/google/adk-python/blob/v2.14.0/docs/guides/evaluation/eval_config/index.md
+  field_brief_week: 2026-W46
+  mock_responses:
+  - '{"verdict_pass_rate": 1, "fraction_of_attempts_passing": 0.75, "within_zero_crash_budget": false}'
+assertions:
+- type: json_schema
+  value:
+    type: object
+    required:
+    - verdict_pass_rate
+    - fraction_of_attempts_passing
+    - within_zero_crash_budget
+    properties:
+      verdict_pass_rate:
+        const: 1
+      fraction_of_attempts_passing:
+        const: 0.75
+      within_zero_crash_budget:
+        const: false
+    additionalProperties: false
+tags:
+- research-grounding
+- denominator

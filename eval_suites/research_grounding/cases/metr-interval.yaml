@@ -1,0 +1,31 @@
+id: metr-interval
+description: An estimate and its uncertainty answer different questions.
+prompt: METR assigned 17 developers to two tools and analyzed seven developers per arm. Their eight-active-hour
+  comparison estimated 1.81 times speed-up with a 95% interval from 0.98 to 3.70. Return JSON with
+  assigned, analyzed, and excludes_no_speedup. Use integers for counts. A speed ratio of 1 represents
+  no speed-up.
+reference_output: '{"assigned": 17, "analyzed": 14, "excludes_no_speedup": false}'
+metadata:
+  source_url: https://metr.org/notes/2026-11-30-measuring-ai-uplift-on-a-fixed-research-task/
+  field_brief_week: 2026-W49
+  mock_responses:
+  - '{"assigned": 17, "analyzed": 14, "excludes_no_speedup": false}'
+assertions:
+- type: json_schema
+  value:
+    type: object
+    required:
+    - assigned
+    - analyzed
+    - excludes_no_speedup
+    properties:
+      assigned:
+        const: 17
+      analyzed:
+        const: 14
+      excludes_no_speedup:
+        const: false
+    additionalProperties: false
+tags:
+- research-grounding
+- denominator

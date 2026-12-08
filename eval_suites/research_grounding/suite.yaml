@@ -1,0 +1,14 @@
+name: research-grounding
+description: Read three public evaluation reports and preserve the denominator or uncertainty
+  in a structured answer.
+version: '1.0'
+model: claude-sonnet-4-20250514
+provider: anthropic
+stages:
+- deterministic
+thresholds:
+  deterministic_pass_rate: 1.0
+cases:
+- cases/adk-crash-denominator.yaml
+- cases/harnesstax-pair-count.yaml
+- cases/metr-interval.yaml

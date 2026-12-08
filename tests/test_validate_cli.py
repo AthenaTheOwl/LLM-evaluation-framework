@@ -17,6 +17,7 @@ def test_validate_default_discovers_real_fixture_suites():
         Path("eval_suites/customer_support/suite.yaml"),
         Path("eval_suites/food_delivery/suite.yaml"),
         Path("eval_suites/healthcare/suite.yaml"),
+        Path("eval_suites/research_grounding/suite.yaml"),
     ]
 
     assert result.exit_code == 0

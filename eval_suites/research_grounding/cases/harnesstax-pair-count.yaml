@@ -1,0 +1,32 @@
+id: harnesstax-pair-count
+description: The eligible sample changes when the equivalence band tightens.
+prompt: HarnessTax reports 36 comparisons inside the ten-point performance band. Nine qualify when
+  the band tightens to five points. Its reported 1.33 median price ratio uses the wider band. Return
+  JSON with source_median_sample_size, narrow_band_sample_size, and excluded_by_tightening. Use integer
+  counts.
+reference_output: '{"source_median_sample_size": 36, "narrow_band_sample_size": 9, "excluded_by_tightening":
+  27}'
+metadata:
+  source_url: https://arxiv.org/abs/2612.05657v1
+  field_brief_week: 2026-W49
+  mock_responses:
+  - '{"source_median_sample_size": 36, "narrow_band_sample_size": 9, "excluded_by_tightening": 27}'
+assertions:
+- type: json_schema
+  value:
+    type: object
+    required:
+    - source_median_sample_size
+    - narrow_band_sample_size
+    - excluded_by_tightening
+    properties:
+      source_median_sample_size:
+        const: 36
+      narrow_band_sample_size:
+        const: 9
+      excluded_by_tightening:
+        const: 27
+    additionalProperties: false
+tags:
+- research-grounding
+- denominator

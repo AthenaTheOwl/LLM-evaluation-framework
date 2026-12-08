@@ -1,6 +1,6 @@
 # LLM evaluation framework
 
-Forty-six cases sit in six eval suites. A refund answer can pass its JSON shape and still fail the safety reviewer. This runner keeps those failures separate.
+Forty-nine cases sit in seven eval suites. A refund answer can pass its JSON shape and still fail the safety reviewer. This runner keeps those failures separate.
 
 ## What it does
 
@@ -24,6 +24,8 @@ Install the package, then run the evaluation suite:
 python -m pip install -e .
 llm-evals run eval_suites --output console
 ```
+
+Three public research cases test whether an answer keeps the right denominator. ADK can report three passes and one crash as a 100% pass rate among verdicts. The same run delivered a passing result on 75% of attempts. The other cases test the comparison count in HarnessTax and whether the METR speed-up interval excludes 1. The mock responses are reference answers for testing the assertions. [Research grounding suite](eval_suites/research_grounding/suite.yaml)
 
 Validate the checked-in suites without running models:
 
