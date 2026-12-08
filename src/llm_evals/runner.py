@@ -81,7 +81,14 @@ class EvalRunner:
         case_order = {c.id: i for i, c in enumerate(self.suite.cases)}
         attempts_by_case.sort(key=lambda a: case_order.get(a[0].case_id, 0))
 
-        # The first attempt is the case's result, so a single run reports exactly as before.
+        # The detail report shows the first attempt. Coverage requires a check to
+        # have been evaluated on every attempt, including those after the first.
+        if self.repeats > 1:
+            for attempts in attempts_by_case:
+                guaranteed = attempts[0].observed_checks()
+                for attempt in attempts[1:]:
+                    guaranteed &= attempt.observed_checks()
+                attempts[0].guaranteed_checks = dict(guaranteed)
         result = self._build_suite_result([attempts[0] for attempts in attempts_by_case])
         if self.repeats > 1:
             result.reliability = self._reliability(attempts_by_case)

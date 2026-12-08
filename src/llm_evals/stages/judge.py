@@ -13,7 +13,7 @@ from llm_evals.models import (
     JudgeResult,
 )
 from llm_evals.providers.base import LLMProvider
-from llm_evals.stages.base import EvalStage
+from llm_evals.stages.base import EvalStage, read_rubric_scores
 
 logger = logging.getLogger(__name__)
 
@@ -120,11 +120,9 @@ def _parse_judge_response(raw: str, config: JudgeConfig) -> JudgeResult:
 
     data = json.loads(text)
 
-    dimension_scores = {}
-    for dim in config.rubric:
-        score = data.get("dimension_scores", {}).get(dim.name, 0.0)
-        score = max(dim.scale_min, min(dim.scale_max, float(score)))
-        dimension_scores[dim.name] = score
+    dimension_scores, evaluated_checks = read_rubric_scores(
+        config.rubric, data.get("dimension_scores", {}), "judge"
+    )
 
     overall = data.get("overall_score")
     if overall is None:
@@ -144,6 +142,7 @@ def _parse_judge_response(raw: str, config: JudgeConfig) -> JudgeResult:
         score=overall,
         passed=False,  # Set by caller based on threshold
         dimension_scores=dimension_scores,
+        evaluated_checks=evaluated_checks,
         overall_score=overall,
         reasoning=reasoning,
         confidence=confidence,

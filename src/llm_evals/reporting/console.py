@@ -93,6 +93,20 @@ def _print_regression(result: EvalSuiteResult) -> None:
     if reg is None:
         return
 
+    if reg.missing_case_ids is None:
+        console.print("Case coverage unavailable in this older baseline.")
+    elif reg.missing_case_ids:
+        console.print("Missing baseline cases: " + ", ".join(reg.missing_case_ids), markup=False)
+    if reg.missing_metrics:
+        console.print("Missing baseline metrics: " + ", ".join(reg.missing_metrics), markup=False)
+    if reg.missing_checks is None:
+        console.print("Per-case check coverage unavailable in this older baseline.")
+    elif reg.missing_checks:
+        console.print("Missing baseline checks:")
+        for case_id, checks in reg.missing_checks.items():
+            for label, count in checks.items():
+                console.print(f"  {case_id} ({count} missing): {label}", markup=False)
+
     table = Table(title="Regression Report", show_lines=True)
     table.add_column("Metric", style="cyan")
     table.add_column("Delta", justify="right")

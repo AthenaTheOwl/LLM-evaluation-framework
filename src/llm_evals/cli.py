@@ -90,9 +90,11 @@ def run(
     result = runner.run()
 
     # Baseline comparison
-    if compare_baseline:
+    if compare_baseline or fail_on_regression:
         regression = do_compare(result, tolerance=suite.thresholds.regression_tolerance)
         result.regression = regression
+        if regression is None:
+            console.print("No saved baseline for this suite. Create one with --save-baseline.")
 
     # Output
     if output == "console" or output == "all":
@@ -108,8 +110,10 @@ def run(
         path = generate_html_report(result, output_dir)
         console.print(f"[dim]HTML report saved to {path}[/dim]")
 
-    # Save baseline
-    if save_baseline:
+    baseline_gate_failed = fail_on_regression and (
+        result.regression is None or not result.regression.passed
+    )
+    if save_baseline and not baseline_gate_failed:
         path = do_save(result)
         console.print(f"[dim]Baseline saved to {path}[/dim]")
 
@@ -121,8 +125,8 @@ def run(
                 f"{min_pass_hat_k:.0%} -- exiting with code 1[/red]"
             )
             raise typer.Exit(code=1)
-    if fail_on_regression and result.regression and not result.regression.passed:
-        console.print("[red]Regression detected -- exiting with code 1[/red]")
+    if baseline_gate_failed:
+        console.print("[red]Baseline comparison failed -- exiting with code 1[/red]")
         raise typer.Exit(code=1)
 
     if not result.passed:

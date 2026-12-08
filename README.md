@@ -71,6 +71,26 @@ llm-evals run examples/reliability_eval_drift_small --stage deterministic --prov
 llm-evals run examples/reliability_eval_drift_large --stage deterministic --provider mock --repeat 3 --compare-baseline --fail-on-regression  # regression, exit 1
 ```
 
+### Checking baseline coverage
+
+Save a run with `--save-baseline`, then use `--fail-on-regression` on the next run.
+The gate lists missing case IDs, stages and checks per case. For example, the quickstart
+case contains two assertions. Removing both still gives the empty deterministic stage
+a score of 1.0, but the baseline gate exits 1 and names both missing checks.
+
+Assertion identity includes its type, configured value and weight. Reordering assertions
+or mapping keys preserves coverage. Two identical assertions count twice. For persona
+and judge rubrics, coverage records a criterion's name, description, weight and scale
+when the response supplies a finite score for that name. Each persona has its own
+inventory. An overall rating alone supplies no evidence for individual criteria.
+For repeated runs the gate uses the smallest count observed across all attempts.
+If the judge supplied a clarity score on every baseline attempt and skips it once on
+the next run, the gate flags that loss even when the first attempt was complete.
+Runs with different repeat counts can be compared on the same basis.
+
+Earlier baselines retain the comparisons their data supports. Save a fresh baseline to
+enable the per-case check inventory or to accept an intentional suite change.
+
 ## Live demo
 
 This repo ships a Streamlit wrapper for the same local runner.

@@ -14,7 +14,7 @@ from llm_evals.models import (
     PersonaScore,
 )
 from llm_evals.providers.base import LLMProvider
-from llm_evals.stages.base import EvalStage
+from llm_evals.stages.base import EvalStage, read_rubric_scores
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,9 @@ class PersonaStage(EvalStage):
             score=aggregate,
             passed=aggregate >= threshold,
             persona_scores=persona_scores,
+            evaluated_checks=[
+                check for score in persona_scores.values() for check in score.evaluated_checks
+            ],
         )
 
     def _evaluate_persona(
@@ -119,11 +122,9 @@ def _parse_persona_response(raw: str, persona: Persona) -> PersonaScore:
 
     data = json.loads(text)
 
-    dimension_scores = {}
-    for dim in persona.rubric:
-        score = data.get("dimension_scores", {}).get(dim.name, 0.0)
-        score = max(dim.scale_min, min(dim.scale_max, float(score)))
-        dimension_scores[dim.name] = score
+    dimension_scores, evaluated_checks = read_rubric_scores(
+        persona.rubric, data.get("dimension_scores", {}), "persona", persona.name
+    )
 
     # Compute weighted average if not provided
     overall = data.get("overall_score")
@@ -138,6 +139,7 @@ def _parse_persona_response(raw: str, persona: Persona) -> PersonaScore:
     return PersonaScore(
         persona_name=persona.name,
         dimension_scores=dimension_scores,
+        evaluated_checks=evaluated_checks,
         overall_score=overall,
         reasoning=data.get("reasoning", ""),
     )

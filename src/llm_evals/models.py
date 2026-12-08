@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from collections import Counter
 from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
@@ -27,6 +29,10 @@ class Assertion(BaseModel):
     value: Any
     weight: float = 1.0
 
+    def coverage_label(self) -> str:
+        definition = self.model_dump(mode="json")
+        return "deterministic " + json.dumps(definition, sort_keys=True, ensure_ascii=False)
+
 
 class RubricDimension(BaseModel):
     name: str
@@ -34,6 +40,12 @@ class RubricDimension(BaseModel):
     weight: float = 1.0
     scale_min: int = 1
     scale_max: int = 5
+
+    def coverage_label(self, stage: str, persona: Optional[str] = None) -> str:
+        definition = self.model_dump(mode="json")
+        if persona is not None:
+            definition["persona"] = persona
+        return stage + " " + json.dumps(definition, sort_keys=True, ensure_ascii=False)
 
 
 class Persona(BaseModel):
@@ -102,6 +114,7 @@ class StageResult(BaseModel):
     score: float
     passed: bool
     details: dict[str, Any] = Field(default_factory=dict)
+    evaluated_checks: list[str] = Field(default_factory=list)
 
 
 class DeterministicResult(StageResult):
@@ -111,6 +124,7 @@ class DeterministicResult(StageResult):
 
 class PersonaScore(BaseModel):
     persona_name: str
+    evaluated_checks: list[str] = Field(default_factory=list)
     dimension_scores: dict[str, float] = Field(default_factory=dict)
     overall_score: float = 0.0
     reasoning: str = ""
@@ -134,10 +148,15 @@ class EvalCaseResult(BaseModel):
     case_id: str
     model_output: str
     stage_results: list[StageResult] = Field(default_factory=list)
+    # On repeat runs, the minimum observed count for each check across all attempts.
+    guaranteed_checks: dict[str, int] | None = None
     overall_score: float = 0.0
     passed: bool = False
     latency_ms: float = 0.0
     timestamp: datetime = Field(default_factory=datetime.now)
+
+    def observed_checks(self) -> Counter[str]:
+        return Counter(check for stage in self.stage_results for check in stage.evaluated_checks)
 
 
 class RegressionReport(BaseModel):
@@ -145,6 +164,12 @@ class RegressionReport(BaseModel):
     score_deltas: dict[str, float] = Field(default_factory=dict)
     regressions: list[str] = Field(default_factory=list)
     passed: bool = True
+    # Older baselines recorded aggregate scores without listing their cases.
+    missing_case_ids: list[str] | None = None
+    missing_metrics: list[str] = Field(default_factory=list)
+    # case_id -> check description -> number of missing occurrences.
+    # None means the saved baseline has no per-check inventory.
+    missing_checks: dict[str, dict[str, int]] | None = None
     # Filled only when the baseline was saved with --repeat > 1 (it carries a spread).
     baseline_spread: dict[str, float] = Field(default_factory=dict)
     current_spread: dict[str, float] = Field(default_factory=dict)

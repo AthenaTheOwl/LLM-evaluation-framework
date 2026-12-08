@@ -3,8 +3,23 @@
 
 import pytest
 
-from llm_evals.models import EvalSuiteResult
+from llm_evals.models import EvalCaseResult, EvalSuiteResult
 from llm_evals.reporting.regression import compare_baseline, save_baseline
+
+
+def test_comparison_reports_lost_coverage_without_inventing_score_deltas(suite_result, tmp_path):
+    kept = EvalCaseResult(case_id="steady", model_output="a")
+    removed = EvalCaseResult(case_id="handoff", model_output="b")
+    baseline = suite_result.model_copy(update={"case_results": [kept, removed]})
+    save_baseline(baseline, tmp_path)
+    candidate = baseline.model_copy(update={
+        "case_results": [kept], "aggregate_scores": {"deterministic": 1.0},
+    })
+    comparison = compare_baseline(candidate, baselines_dir=tmp_path)
+    assert not comparison.passed
+    assert comparison.missing_case_ids == ["handoff"]
+    assert comparison.missing_metrics == ["judge", "persona"]
+    assert comparison.regressions == []
 
 
 @pytest.fixture

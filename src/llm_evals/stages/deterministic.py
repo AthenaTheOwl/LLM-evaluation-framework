@@ -39,6 +39,7 @@ class DeterministicStage(EvalStage):
             score=score,
             passed=all(r.passed for r in results),
             assertion_results=results,
+            evaluated_checks=[a.coverage_label() for a in case.assertions],
         )
 
 

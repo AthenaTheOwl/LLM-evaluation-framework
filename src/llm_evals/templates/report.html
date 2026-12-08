@@ -103,6 +103,25 @@
 
         {% if result.regression %}
         <h2 class="section-title">Regression Report</h2>
+        <p>Baseline comparison: {{ "passed" if result.regression.passed else "failed" }}</p>
+        {% if result.regression.missing_case_ids is none %}
+        <p>Case coverage unavailable in this older baseline.</p>
+        {% elif result.regression.missing_case_ids %}
+        <p>Missing baseline cases: {{ result.regression.missing_case_ids|join(", ")|e }}</p>
+        {% endif %}
+        {% if result.regression.missing_metrics %}
+        <p>Missing baseline metrics: {{ result.regression.missing_metrics|join(", ")|e }}</p>
+        {% endif %}
+        {% if result.regression.missing_checks is none %}
+        <p>Per-case check coverage unavailable in this older baseline.</p>
+        {% elif result.regression.missing_checks %}
+        <h3>Missing baseline checks</h3>
+        <ul>{% for case_id, checks in result.regression.missing_checks.items() %}
+            {% for label, count in checks.items() %}
+            <li>{{ case_id|e }} ({{ count }} missing): {{ label|e }}</li>
+            {% endfor %}
+        {% endfor %}</ul>
+        {% endif %}
         <table>
             <thead>
                 <tr><th>Metric</th><th>Delta</th><th>Status</th></tr>
