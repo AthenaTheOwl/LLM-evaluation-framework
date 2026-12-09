@@ -141,3 +141,44 @@ def test_only_later_attempt_loses_rubric_evidence(tmp_path):
     report = compare_baseline(result, baselines_dir=tmp_path)
     assert not report.passed and report.score_deltas == {"judge": 0.0}
     assert report.missing_checks == {"a": {criterion.coverage_label("judge"): 1}}
+
+
+def _run_quickstart(tmp_path, *flags):
+    suite = tmp_path / "suite"
+    if not suite.exists():
+        shutil.copytree(ROOT / "examples/quickstart_eval", suite)
+    return subprocess.run(
+        [
+            sys.executable, "-m", "llm_evals.cli", "run", "suite", "--provider", "mock",
+            "--stage", "deterministic", "--output", "console", "--output-dir", "reports", *flags,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONUTF8": "1"},
+    )
+
+
+def test_first_run_can_gate_and_save_the_baseline_together(tmp_path):
+    without_save = _run_quickstart(tmp_path, "--fail-on-regression")
+    assert without_save.returncode == 1
+    assert "Create one with --save-baseline" in without_save.stdout
+    assert not (tmp_path / "baselines").exists()
+
+    first = _run_quickstart(tmp_path, "--fail-on-regression", "--save-baseline")
+    assert first.returncode == 0, first.stdout
+    assert "Create one with --save-baseline" not in first.stdout
+    assert (tmp_path / "baselines/quickstart-smoke.json").exists()
+
+
+def test_regression_still_fails_and_keeps_the_saved_baseline(tmp_path):
+    assert _run_quickstart(tmp_path, "--save-baseline").returncode == 0
+    path = tmp_path / "baselines/quickstart-smoke.json"
+    baseline = path.read_bytes()
+    case_file = tmp_path / "suite/cases/mock_response.yaml"
+    case = yaml.safe_load(case_file.read_text(encoding="utf-8"))
+    case["assertions"] = []
+    case_file.write_text(yaml.safe_dump(case), encoding="utf-8")
+    failure = _run_quickstart(tmp_path, "--fail-on-regression", "--save-baseline")
+    assert failure.returncode == 1 and "Missing baseline checks" in failure.stdout
+    assert path.read_bytes() == baseline
