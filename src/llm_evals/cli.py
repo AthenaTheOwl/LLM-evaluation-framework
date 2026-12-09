@@ -93,7 +93,7 @@ def run(
     if compare_baseline or fail_on_regression:
         regression = do_compare(result, tolerance=suite.thresholds.regression_tolerance)
         result.regression = regression
-        if regression is None:
+        if regression is None and not save_baseline:
             console.print("No saved baseline for this suite. Create one with --save-baseline.")
 
     # Output
@@ -110,9 +110,11 @@ def run(
         path = generate_html_report(result, output_dir)
         console.print(f"[dim]HTML report saved to {path}[/dim]")
 
-    baseline_gate_failed = fail_on_regression and (
-        result.regression is None or not result.regression.passed
-    )
+    # With no baseline there is nothing to regress against; --save-baseline creates it.
+    if result.regression is None:
+        baseline_gate_failed = fail_on_regression and not save_baseline
+    else:
+        baseline_gate_failed = fail_on_regression and not result.regression.passed
     if save_baseline and not baseline_gate_failed:
         path = do_save(result)
         console.print(f"[dim]Baseline saved to {path}[/dim]")
